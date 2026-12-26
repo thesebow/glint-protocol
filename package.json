@@ -1,0 +1,103 @@
+{
+  "name": "glint-protocol",
+  "version": "1.0.0",
+  "description": "Zero-dependency cryptographically verifiable envelope and hash-chained stream protocol for webhooks, AI streams, and event pipelines.",
+  "license": "MIT",
+  "author": "thesebow",
+  "homepage": "https://github.com/thesebow/glint-protocol#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thesebow/glint-protocol.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thesebow/glint-protocol/issues"
+  },
+  "keywords": [
+    "protocol",
+    "glint",
+    "cryptography",
+    "webhooks",
+    "signed-envelope",
+    "hash-chain",
+    "ndjson",
+    "sse",
+    "streaming",
+    "ed25519",
+    "hmac",
+    "canonical-json",
+    "security",
+    "zero-dependency"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "files": [
+    "dist",
+    "conformance/vectors.json",
+    "SPEC.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "glint": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./conformance": {
+      "import": {
+        "types": "./dist/conformance.d.ts",
+        "default": "./dist/conformance.js"
+      },
+      "require": {
+        "types": "./dist/conformance.d.cts",
+        "default": "./dist/conformance.cjs"
+      }
+    },
+    "./vectors": "./conformance/vectors.json"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "audit:deps": "npm audit --audit-level=moderate",
+    "audit:secrets": "node scripts/check-secrets.mjs",
+    "audit:pkg": "publint --strict",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run audit:pkg && npm run audit:secrets && npm run audit:deps",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-security": "^4.2.1",
+    "prettier": "^3.10.3",
+    "publint": "^0.3.25",
+    "tsup": "^9.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

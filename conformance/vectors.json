@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "kid": "test-hs256-v1",
+      "alg": "HS256",
+      "secret": "Z2xpbnQtY29uZm9ybWFuY2UtdGVzdC1rZXktMDAwMDE"
+    },
+    {
+      "kid": "test-expired-v1",
+      "alg": "HS256",
+      "secret": "Z2xpbnQtY29uZm9ybWFuY2UtZXhwaXJlZC1rMDAwMDI",
+      "expiresAt": 1759999880000
+    },
+    {
+      "kid": "test-ed25519-v1",
+      "alg": "Ed25519",
+      "publicKeySpki": "MCowBQYDK2VwAyEAKTHGJHFMk5gn5fW7LPzzKZ3ueQ1-fk9fAJLfx_Dc4Gw"
+    }
+  ],
+  "canonicalization": [
+    {
+      "name": "sorts keys by UTF-16 code units and removes whitespace",
+      "input": " { \"z\": 1, \"a\": { \"b\": true, \"A\": -0 }, \"arr\": [ 3, 2, 1 ] } ",
+      "expectedCanonical": "{\"a\":{\"A\":0,\"b\":true},\"arr\":[3,2,1],\"z\":1}"
+    },
+    {
+      "name": "preserves unicode and escapes control characters",
+      "input": "{\"emoji\":\"⚡\",\"line\":\"a\\nb\\t\\\"c\\\"\"}",
+      "expectedCanonical": "{\"emoji\":\"⚡\",\"line\":\"a\\nb\\t\\\"c\\\"\"}"
+    },
+    {
+      "name": "rejects __proto__ key",
+      "input": "{\"__proto__\":{\"admin\":true}}",
+      "expectedError": "FORBIDDEN_KEY"
+    },
+    {
+      "name": "rejects constructor key",
+      "input": "{\"nested\":{\"constructor\":\"bad\"}}",
+      "expectedError": "FORBIDDEN_KEY"
+    },
+    {
+      "name": "rejects duplicate keys",
+      "input": "{\"role\":\"user\",\"role\":\"admin\"}",
+      "expectedError": "MALFORMED_JSON"
+    },
+    {
+      "name": "rejects excessive nesting depth",
+      "input": "[[[[[[1]]]]]]",
+      "limits": {
+        "maxDepth": 4
+      },
+      "expectedError": "DEPTH_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "rejects payload exceeding maxBytes",
+      "input": "{\"a\":\"0123456789abcdef\"}",
+      "limits": {
+        "maxBytes": 10
+      },
+      "expectedError": "PAYLOAD_TOO_LARGE"
+    }
+  ],
+  "envelopes": [
+    {
+      "name": "verifies valid HS256 envelope",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"amount\":4900,\"currency\":\"USD\",\"paid\":true,\"tags\":[\"pro\",\"annual\"]},\"exp\":1760000060000,\"id\":\"evt_hs_valid_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"trace\":\"trc_001\"},\"sig\":\"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\"sub\":\"acct_42\",\"ts\":1760000000000,\"type\":\"billing.invoice.paid\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedIss": "https://issuer.example.test",
+      "expectedType": "billing.invoice.paid",
+      "expectedDigest": "AeHbsmQi590Cq0XiKiSJro2gR3UV_wjDLv7lOgohBik"
+    },
+    {
+      "name": "verifies reordered/pretty-printed HS256 envelope across JSON proxy",
+      "envelope": "{\n  \"sig\": \"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\n  \"data\": {\n    \"tags\": [\n      \"pro\",\n      \"annual\"\n    ],\n    \"paid\": true,\n    \"currency\": \"USD\",\n    \"amount\": 4900\n  },\n  \"meta\": {\n    \"trace\": \"trc_001\"\n  },\n  \"kid\": \"test-hs256-v1\",\n  \"alg\": \"HS256\",\n  \"exp\": 1760000060000,\n  \"ts\": 1760000000000,\n  \"sub\": \"acct_42\",\n  \"iss\": \"https://issuer.example.test\",\n  \"type\": \"billing.invoice.paid\",\n  \"id\": \"evt_hs_valid_001\",\n  \"v\": 1\n}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedDigest": "AeHbsmQi590Cq0XiKiSJro2gR3UV_wjDLv7lOgohBik"
+    },
+    {
+      "name": "verifies valid Ed25519 envelope",
+      "envelope": "{\"alg\":\"Ed25519\",\"data\":{\"index\":0,\"token\":\"Hello\"},\"id\":\"evt_ed_valid_001\",\"iss\":\"https://agent.example.test\",\"kid\":\"test-ed25519-v1\",\"sig\":\"AbIA8mZrK7sk_I4gH5UGaR-AuGkdY_0fiW2gHxrvYgnQIp6Nrb4YQBK9-e89ubz8RwwU4gXm0MLsQByObLaxAg\",\"ts\":1760000000000,\"type\":\"agent.message.delta\",\"v\":1}",
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "expectedDigest": "dbvehgTnTBsJCAb-APBVV2wJl3sa2ARh0-M_7KruFRw"
+    },
+    {
+      "name": "rejects tampered payload",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"amount\":1,\"currency\":\"USD\",\"paid\":true,\"tags\":[\"pro\",\"annual\"]},\"exp\":1760000060000,\"id\":\"evt_hs_valid_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"trace\":\"trc_001\"},\"sig\":\"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\"sub\":\"acct_42\",\"ts\":1760000000000,\"type\":\"billing.invoice.paid\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedError": "INVALID_SIGNATURE"
+    },
+    {
+      "name": "rejects algorithm mismatch (HS256 envelope when only Ed25519 allowed)",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"amount\":4900,\"currency\":\"USD\",\"paid\":true,\"tags\":[\"pro\",\"annual\"]},\"exp\":1760000060000,\"id\":\"evt_hs_valid_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"trace\":\"trc_001\"},\"sig\":\"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\"sub\":\"acct_42\",\"ts\":1760000000000,\"type\":\"billing.invoice.paid\",\"v\":1}",
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "expectedError": "ALG_MISMATCH"
+    },
+    {
+      "name": "rejects expired envelope",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"ok\":true},\"exp\":1759999940000,\"id\":\"evt_expired_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"sig\":\"cq07JWowhOFeM0lCloKcp2W58kxweYhJ9I4NV4DLXyE\",\"ts\":1759999880000,\"type\":\"audit.ping\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000000000,
+      "expectedError": "EXPIRED"
+    },
+    {
+      "name": "rejects future envelope beyond clock skew",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"ok\":true},\"id\":\"evt_future_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"sig\":\"TRTKv8ArNnVmo2AhhmfTwMwao6CH1M4IG7rqYcgIPtY\",\"ts\":1760000120000,\"type\":\"audit.ping\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000000000,
+      "expectedError": "CLOCK_SKEW"
+    },
+    {
+      "name": "rejects expired verification key",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"ok\":true},\"id\":\"evt_exp_key_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-expired-v1\",\"sig\":\"kUOLVh3FithbGZ5TLLELROS0bkte1G9l35DBrntAw3w\",\"ts\":1759999820000,\"type\":\"audit.ping\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000000000,
+      "maxAgeMs": null,
+      "expectedError": "KEY_EXPIRED"
+    },
+    {
+      "name": "rejects duplicate envelope replay",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"amount\":4900,\"currency\":\"USD\",\"paid\":true,\"tags\":[\"pro\",\"annual\"]},\"exp\":1760000060000,\"id\":\"evt_hs_valid_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"trace\":\"trc_001\"},\"sig\":\"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\"sub\":\"acct_42\",\"ts\":1760000000000,\"type\":\"billing.invoice.paid\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "replayTwice": true,
+      "expectedError": "REPLAY_DETECTED"
+    },
+    {
+      "name": "rejects unknown top-level envelope field",
+      "envelope": "{\"alg\":\"HS256\",\"data\":{\"amount\":4900,\"currency\":\"USD\",\"paid\":true,\"tags\":[\"pro\",\"annual\"]},\"exp\":1760000060000,\"id\":\"evt_hs_valid_001\",\"iss\":\"https://issuer.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"trace\":\"trc_001\"},\"sig\":\"sDXofH7zSorUtyBMGAye7xmST-2pP2x4d9iCp8tkXkk\",\"sub\":\"acct_42\",\"ts\":1760000000000,\"type\":\"billing.invoice.paid\",\"v\":1,\"extra\":\"injected\"}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedError": "MALFORMED_ENVELOPE"
+    }
+  ],
+  "streams": [
+    {
+      "name": "verifies complete hash-chained Ed25519 stream with terminal closure",
+      "frames": [
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\"Glint\"},\"id\":\"frm_000\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"seq\":0,\"sid\":\"str_conformance_001\",\"sig\":\"jGG0RTOw71eRu3XoNANRmjNjyzJaGUCpQHZQKK3wR7QKDV7fegJNuLJbhhl6JOEU66HQ3tMMAh6Vo7m9lf2jCA\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\" Protocol\"},\"id\":\"frm_001\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"mOueIn9zi9ifd4cr_rl6bVzxNf6CBvKdMWU19ZdvivU\",\"seq\":1,\"sid\":\"str_conformance_001\",\"sig\":\"poeB2xUJs81FA11SNBT4eeWB5dE4WxoylM19Ob-OBTyCYRE8ojhSJr_fJB6HKB9Q6_Tfmz-ERglW_ehecj9yAQ\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"count\":2,\"reason\":\"completed\"},\"id\":\"frm_002\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"bntGaoD5o1H7cP0PW26tz4SMEnq_RHBAVGbTuDfsRJE\",\"seq\":2,\"sid\":\"str_conformance_001\",\"sig\":\"7Vw9BUcK3UnTLKDPZRSJTa58bMvbydi7O5VaGkGrXcx_SdJwNGr1k9tokfl8_cecNuYaR0zJywoZAHZR9JFTCA\",\"ts\":1760000000000,\"type\":\"glint.stream.end\",\"v\":1}"
+      ],
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "requireClosed": true,
+      "expectedFinalDigest": "-6tCpZkUCmacX_TC9cNee2eJOB5xwAFr72LfPU6FKAw"
+    },
+    {
+      "name": "resumes stream verification from signed cursor anchor",
+      "frames": [
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\" Protocol\"},\"id\":\"frm_001\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"mOueIn9zi9ifd4cr_rl6bVzxNf6CBvKdMWU19ZdvivU\",\"seq\":1,\"sid\":\"str_conformance_001\",\"sig\":\"poeB2xUJs81FA11SNBT4eeWB5dE4WxoylM19Ob-OBTyCYRE8ojhSJr_fJB6HKB9Q6_Tfmz-ERglW_ehecj9yAQ\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"count\":2,\"reason\":\"completed\"},\"id\":\"frm_002\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"bntGaoD5o1H7cP0PW26tz4SMEnq_RHBAVGbTuDfsRJE\",\"seq\":2,\"sid\":\"str_conformance_001\",\"sig\":\"7Vw9BUcK3UnTLKDPZRSJTa58bMvbydi7O5VaGkGrXcx_SdJwNGr1k9tokfl8_cecNuYaR0zJywoZAHZR9JFTCA\",\"ts\":1760000000000,\"type\":\"glint.stream.end\",\"v\":1}"
+      ],
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "cursor": "eyJjbG9zZWQiOmZhbHNlLCJsYXN0RGlnZXN0IjoibU91ZUluOXppOWlmZDRjcl9ybDZiVnp4TmY2Q0J2S2RNV1UxOVpkdml2VSIsImxhc3RTZXEiOjAsInNpZCI6InN0cl9jb25mb3JtYW5jZV8wMDEiLCJ2IjoxfQ",
+      "requireClosed": true,
+      "expectedFinalDigest": "-6tCpZkUCmacX_TC9cNee2eJOB5xwAFr72LfPU6FKAw"
+    },
+    {
+      "name": "detects dropped frame (sequence gap)",
+      "frames": [
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\"Glint\"},\"id\":\"frm_000\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"seq\":0,\"sid\":\"str_conformance_001\",\"sig\":\"jGG0RTOw71eRu3XoNANRmjNjyzJaGUCpQHZQKK3wR7QKDV7fegJNuLJbhhl6JOEU66HQ3tMMAh6Vo7m9lf2jCA\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"count\":2,\"reason\":\"completed\"},\"id\":\"frm_002\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"bntGaoD5o1H7cP0PW26tz4SMEnq_RHBAVGbTuDfsRJE\",\"seq\":2,\"sid\":\"str_conformance_001\",\"sig\":\"7Vw9BUcK3UnTLKDPZRSJTa58bMvbydi7O5VaGkGrXcx_SdJwNGr1k9tokfl8_cecNuYaR0zJywoZAHZR9JFTCA\",\"ts\":1760000000000,\"type\":\"glint.stream.end\",\"v\":1}"
+      ],
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "expectedError": "SEQUENCE_GAP"
+    },
+    {
+      "name": "detects spliced frame with broken prev digest",
+      "frames": [
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\"Glint\"},\"id\":\"frm_000\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"seq\":0,\"sid\":\"str_conformance_001\",\"sig\":\"jGG0RTOw71eRu3XoNANRmjNjyzJaGUCpQHZQKK3wR7QKDV7fegJNuLJbhhl6JOEU66HQ3tMMAh6Vo7m9lf2jCA\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\"spliced\"},\"id\":\"frm_broken_001\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"seq\":1,\"sid\":\"str_conformance_001\",\"sig\":\"5sAaOLoZ28pNkZEyT2pH38r4Wr_lEcsPZRgFUBf12QTvNVz9X70ORu74uFR4vFZRO6O2noVbVzhbmawKjZjACw\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}"
+      ],
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "expectedError": "CHAIN_BROKEN"
+    },
+    {
+      "name": "detects silent stream truncation when requireClosed is set",
+      "frames": [
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\"Glint\"},\"id\":\"frm_000\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"seq\":0,\"sid\":\"str_conformance_001\",\"sig\":\"jGG0RTOw71eRu3XoNANRmjNjyzJaGUCpQHZQKK3wR7QKDV7fegJNuLJbhhl6JOEU66HQ3tMMAh6Vo7m9lf2jCA\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}",
+        "{\"alg\":\"Ed25519\",\"data\":{\"text\":\" Protocol\"},\"id\":\"frm_001\",\"iss\":\"https://stream.example.test\",\"kid\":\"test-ed25519-v1\",\"prev\":\"mOueIn9zi9ifd4cr_rl6bVzxNf6CBvKdMWU19ZdvivU\",\"seq\":1,\"sid\":\"str_conformance_001\",\"sig\":\"poeB2xUJs81FA11SNBT4eeWB5dE4WxoylM19Ob-OBTyCYRE8ojhSJr_fJB6HKB9Q6_Tfmz-ERglW_ehecj9yAQ\",\"ts\":1760000000000,\"type\":\"ai.token\",\"v\":1}"
+      ],
+      "algorithms": ["Ed25519"],
+      "nowMs": 1760000001000,
+      "requireClosed": true,
+      "expectedError": "STREAM_TRUNCATED"
+    }
+  ],
+  "http": [
+    {
+      "name": "verifies matching HTTP method and path binding",
+      "method": "post",
+      "url": "/webhooks/billing?version=2",
+      "body": "{\"alg\":\"HS256\",\"data\":{\"cents\":1500,\"chargeId\":\"ch_99\"},\"id\":\"http_001\",\"iss\":\"https://payments.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"glint.http\":\"POST /webhooks/billing?version=2\"},\"sig\":\"AEhZlm3QvNO0W6clVhzmsc9xDRr-DbJWPiW0935LBbk\",\"ts\":1760000000000,\"type\":\"billing.charge.succeeded\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedDigest": "CHfs7jZLeqGeJMbJ6tSkHNPtsypoFfFpp0q_KCJfu2w"
+    },
+    {
+      "name": "rejects cross-endpoint HTTP replay",
+      "method": "POST",
+      "url": "/webhooks/admin?version=2",
+      "body": "{\"alg\":\"HS256\",\"data\":{\"cents\":1500,\"chargeId\":\"ch_99\"},\"id\":\"http_001\",\"iss\":\"https://payments.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"glint.http\":\"POST /webhooks/billing?version=2\"},\"sig\":\"AEhZlm3QvNO0W6clVhzmsc9xDRr-DbJWPiW0935LBbk\",\"ts\":1760000000000,\"type\":\"billing.charge.succeeded\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedError": "HTTP_BINDING_MISMATCH"
+    },
+    {
+      "name": "rejects HTTP method swap",
+      "method": "DELETE",
+      "url": "/webhooks/billing?version=2",
+      "body": "{\"alg\":\"HS256\",\"data\":{\"cents\":1500,\"chargeId\":\"ch_99\"},\"id\":\"http_001\",\"iss\":\"https://payments.example.test\",\"kid\":\"test-hs256-v1\",\"meta\":{\"glint.http\":\"POST /webhooks/billing?version=2\"},\"sig\":\"AEhZlm3QvNO0W6clVhzmsc9xDRr-DbJWPiW0935LBbk\",\"ts\":1760000000000,\"type\":\"billing.charge.succeeded\",\"v\":1}",
+      "algorithms": ["HS256"],
+      "nowMs": 1760000001000,
+      "expectedError": "HTTP_BINDING_MISMATCH"
+    }
+  ]
+}
